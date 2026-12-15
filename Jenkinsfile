@@ -52,18 +52,33 @@ pipeline {
         }
     }
     post {
+        always {
+            script {
+                // Print the notebook summary at the end of the log
+                if (fileExists('notebook-summary.txt')) {
+                    echo "---- NOTEBOOK SUMMARY ----\n${readFile('notebook-summary.txt')}"
+                }
+            }
+        }
         failure {
             echo 'Sending email'
-            // Send email if the execution fails
-            emailext(subject: "Notebooks OGD ${env.JOB_BASE_NAME}",
-                attachLog: true,
-                body: """
+            script {
+                // Summary of failed/succeeded notebooks written by check_notebooks.py
+                def summary = fileExists('notebook-summary.txt') ? readFile('notebook-summary.txt')
+                    : 'No notebook summary available (the pipeline failed before the notebooks ran).'
+                // Send email if the execution fails
+                emailext(subject: "Notebooks OGD ${env.JOB_BASE_NAME}",
+                    attachLog: true,
+                    body: """
 The pipeline which checks the execution of the notebooks failed:
 ${env.BUILD_URL}
-                """,
-                to: env.BRANCH_NAME == 'main' ? "p_polytope@meteoswiss.ch" : "",
-                recipientProviders: [requestor(), developers()]
-            )
+
+${summary}
+                    """,
+                    to: env.BRANCH_NAME == 'main' ? "p_polytope@meteoswiss.ch" : "",
+                    recipientProviders: [requestor(), developers()]
+                )
+            }
         }
         success {
             echo 'Build succeeded'

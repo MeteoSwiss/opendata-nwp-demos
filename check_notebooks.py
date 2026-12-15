@@ -9,6 +9,7 @@ logger = logging.getLogger(__name__)
 KERNEL_NAME = "notebooks-nwp-env"
 ROOT_DIR = Path(__file__).resolve().parent
 NOTEBOOK_DIRS = [ROOT_DIR, ROOT_DIR / "developer_notebooks"]
+SUMMARY_FILE = ROOT_DIR / "notebook-summary.txt"
 
 
 def run_notebook(notebook_path: Path):
@@ -29,21 +30,28 @@ def run_notebook(notebook_path: Path):
 def main():
     had_errors = False
     failed_notebooks = []
+    succeeded_notebooks = []
 
     for directory in NOTEBOOK_DIRS:
-        for nb_path in directory.glob("*.ipynb"):
+        for nb_path in sorted(directory.glob("*.ipynb")):
             try:
                 run_notebook(nb_path)
+                succeeded_notebooks.append(nb_path)
             except Exception:
                 had_errors = True
                 failed_notebooks.append(nb_path)
 
+    # Write a short summary (used in the Jenkins notification email)
+    def as_list(paths):
+        return "\n".join(f"  - {p.relative_to(ROOT_DIR)}" for p in paths) or "  (none)"
+    summary = f"Failed:\n{as_list(failed_notebooks)}\n\nSucceeded:\n{as_list(succeeded_notebooks)}\n"
+    SUMMARY_FILE.write_text(summary)
+
     if had_errors:
-        failed_notebooks_str = "\n".join(f"  - {nb_path}" for nb_path in failed_notebooks)
-        logger.error(f"The following notebooks failed:\n{failed_notebooks_str}")
+        logger.error(f"Some notebooks failed.\n{summary}")
         sys.exit(1)
     else:
-        logger.info("All notebooks ran successfully.")
+        logger.info(f"All notebooks ran successfully.\n{summary}")
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.DEBUG, format='%(asctime)s %(message)s')
