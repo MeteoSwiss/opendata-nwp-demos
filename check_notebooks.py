@@ -39,7 +39,7 @@ def main():
             except Exception:
                 failed_notebooks.append(nb_path)
 
-    # Write a short summary (used in the Jenkins notification email)
+    # Summary for Jenkins log and email
     def as_list(paths):
         return "\n".join(f"  - {p.relative_to(ROOT_DIR)}" for p in paths) or "  (none)"
     summary = f"Failed:\n{as_list(failed_notebooks)}\n\nSucceeded:\n{as_list(succeeded_notebooks)}\n"

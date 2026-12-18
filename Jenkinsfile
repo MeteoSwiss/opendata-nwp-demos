@@ -65,7 +65,7 @@ pipeline {
             script {
                 // Summary of failed/succeeded notebooks written by check_notebooks.py
                 def summary = fileExists('notebook-summary.txt') ? readFile('notebook-summary.txt')
-                    : 'No notebook summary available (the pipeline failed before the notebooks ran).'
+                    : 'No notebook summary available (failure before notebooks ran or timeout).'
                 // Send email if the execution fails
                 emailext(subject: "Notebooks OGD ${env.JOB_BASE_NAME}",
                     attachLog: true,
