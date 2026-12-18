@@ -28,7 +28,6 @@ def run_notebook(notebook_path: Path):
         raise
 
 def main():
-    had_errors = False
     failed_notebooks = []
     succeeded_notebooks = []
 
@@ -38,7 +37,6 @@ def main():
                 run_notebook(nb_path)
                 succeeded_notebooks.append(nb_path)
             except Exception:
-                had_errors = True
                 failed_notebooks.append(nb_path)
 
     # Write a short summary (used in the Jenkins notification email)
@@ -47,7 +45,7 @@ def main():
     summary = f"Failed:\n{as_list(failed_notebooks)}\n\nSucceeded:\n{as_list(succeeded_notebooks)}\n"
     SUMMARY_FILE.write_text(summary)
 
-    if had_errors:
+    if bool(failed_notebooks):
         logger.error(f"Some notebooks failed.\n{summary}")
         sys.exit(1)
     else:
